@@ -66,6 +66,28 @@ for alg in [stable_algorithms; unstable_algorithms; SortingAlgorithms.TimSortAlg
     @test b == c
 end
 
+struct SortRecord
+    key::Int
+    label::Symbol
+end
+
+@testset "Strings and custom records" begin
+    strings = ["é", "alpha", "", "α", "alphabet", "alpha", "A"]
+    sorted_strings = sort(strings; alg=MergeSort)
+    records = [SortRecord(1, :a), SortRecord(2, :b),
+               SortRecord(1, :c), SortRecord(2, :d)]
+    for alg in [TimSort, PagedMergeSort, HeapSort, CombSort]
+        @test sort(strings; alg=alg) == sorted_strings
+        @test strings[sortperm(strings; alg=alg)] == sorted_strings
+        perm = sortperm(records; alg=alg, by=r -> r.key, rev=true)
+        @test isperm(perm)
+        @test [records[i].key for i in perm] == [2, 2, 1, 1]
+        if alg in (TimSort, PagedMergeSort)
+            @test perm == [2, 4, 1, 3]
+        end
+    end
+end
+
 randnans(n) = reinterpret(Float64,[rand(UInt64)|0x7ff8000000000000 for i=1:n])
 
 function randn_with_nans(n,p)
